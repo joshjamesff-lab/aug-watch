@@ -30,7 +30,10 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false // no code to shrink
+            // R8 strips AGP's generated R.class so WFF release APK/AAB contains zero dex files
+            // (required by BundleTool for Watch Face Format bundles on minSdk >= 33).
+            isMinifyEnabled = true
+            isShrinkResources = false
             signingConfig = signingConfigs.findByName("fleet") ?: signingConfigs.getByName("debug")
         }
     }

@@ -1,4 +1,5 @@
 -keep class com.weartak.plugin.** { *; }
+-dontwarn kotlinx.parcelize.Parcelize
 -keep class net.marshalwatch.core.** { *; }
 # kotlinx-serialization (protobuf IPC + persisted files)
 -keepattributes *Annotation*, InnerClasses, Signature, EnclosingMethod
