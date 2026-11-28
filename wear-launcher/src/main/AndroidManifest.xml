@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- APK 1. Two processes: UI (default) and :svc (CoreService, plugin service, complications). architecture §4.5 -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-feature android:name="android.hardware.type.watch" />
+
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_HEALTH" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.BODY_SENSORS" />
+    <uses-permission android:name="android.permission.BODY_SENSORS_BACKGROUND" />
+    <!-- SDK 36 (Wear OS 6) replaces BODY_SENSORS for HR. Harmless below. -->
+    <uses-permission android:name="android.permission.health.READ_HEART_RATE" />
+    <uses-permission android:name="android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND" />
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+    <uses-permission android:name="android.permission.HIGH_SAMPLING_RATE_SENSORS" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <!-- Granted via appops by watch4-kit: background-activity-start exemption (S10 takeover, WearTAK relaunch). -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <!-- No INTERNET, no location: position comes from WearTAK. -->
+
+    <application
+        android:name="net.marshalwatch.launcher.MarshalApp"
+        android:allowBackup="false"
+        android:icon="@drawable/ic_marshal"
+        android:label="@string/app_name"
+        android:supportsRtl="false"
+        android:theme="@style/Theme.Marshal"
+        tools:ignore="GoogleAppIndexingWarning">
+
+        <meta-data android:name="com.google.android.wearable.standalone" android:value="true" />
+        <uses-library android:name="com.google.android.wearable" android:required="false" />
+
+        <!-- UI process -->
+        <activity
+            android:name="net.marshalwatch.launcher.ui.MainActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:taskAffinity="net.marshalwatch.launcher"
+            android:excludeFromRecents="false"
+            android:configChanges="uiMode|density|fontScale|screenSize"
+            android:theme="@style/Theme.Marshal">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name="net.marshalwatch.launcher.ui.AlertActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Marshal.Transparent" />
+
+        <!-- :svc process -->
+        <service
+            android:name="net.marshalwatch.launcher.svc.CoreService"
+            android:exported="false"
+            android:foregroundServiceType="health|specialUse"
+            android:process=":svc"
+            android:stopWithTask="false">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="safety-marshal-sos" />
+        </service>
+
+        <service
+            android:name="net.marshalwatch.launcher.svc.CoreBinderService"
+            android:exported="false"
+            android:process=":svc" />
+
+        <receiver
+            android:name="net.marshalwatch.launcher.svc.BootReceiver"
+            android:exported="true"
+            android:process=":svc">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name="net.marshalwatch.launcher.svc.AlarmReceiver"
+            android:exported="false"
+            android:process=":svc">
+            <intent-filter>
+                <action android:name="net.marshalwatch.launcher.WAKE" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Complication data sources: push-only (UPDATE_PERIOD 0). -->
+        <service
+            android:name="net.marshalwatch.launcher.svc.complication.AlertComplicationService"
+            android:exported="true"
+            android:icon="@drawable/ic_alert"
+            android:label="@string/comp_alert"
+            android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER"
+            android:process=":svc">
+            <intent-filter><action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" /></intent-filter>
+            <meta-data android:name="android.support.wearable.complications.SUPPORTED_TYPES" android:value="MONOCHROMATIC_IMAGE" />
+            <meta-data android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS" android:value="0" />
+            <!-- TODO(verify-on-device) SP7: component name a code-less WFF face presents for SAFE_WATCH_FACES. -->
+            <meta-data android:name="android.support.wearable.complications.SAFE_WATCH_FACES" android:value="@string/safe_faces" />
+        </service>
+        <service
+            android:name="net.marshalwatch.launcher.svc.complication.SquadComplicationService"
+            android:exported="true"
+            android:icon="@drawable/ic_marshal"
+            android:label="@string/comp_squad"
+            android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER"
+            android:process=":svc">
+            <intent-filter><action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" /></intent-filter>
+            <meta-data android:name="android.support.wearable.complications.SUPPORTED_TYPES" android:value="SHORT_TEXT" />
+            <meta-data android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS" android:value="0" />
+            <meta-data android:name="android.support.wearable.complications.SAFE_WATCH_FACES" android:value="@string/safe_faces" />
+        </service>
+        <service
+            android:name="net.marshalwatch.launcher.svc.complication.TargetComplicationService"
+            android:exported="true"
+            android:icon="@drawable/ic_marshal"
+            android:label="@string/comp_target"
+            android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER"
+            android:process=":svc">
+            <intent-filter><action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" /></intent-filter>
+            <meta-data android:name="android.support.wearable.complications.SUPPORTED_TYPES" android:value="SHORT_TEXT" />
+            <meta-data android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS" android:value="0" />
+            <meta-data android:name="android.support.wearable.complications.SAFE_WATCH_FACES" android:value="@string/safe_faces" />
+        </service>
+        <service
+            android:name="net.marshalwatch.launcher.svc.complication.HrComplicationService"
+            android:exported="true"
+            android:icon="@drawable/ic_marshal"
+            android:label="@string/comp_hr"
+            android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER"
+            android:process=":svc">
+            <intent-filter><action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" /></intent-filter>
+            <meta-data android:name="android.support.wearable.complications.SUPPORTED_TYPES" android:value="SHORT_TEXT" />
+            <meta-data android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS" android:value="0" />
+            <meta-data android:name="android.support.wearable.complications.SAFE_WATCH_FACES" android:value="@string/safe_faces" />
+        </service>
+        <service
+            android:name="net.marshalwatch.launcher.svc.complication.LinkComplicationService"
+            android:exported="true"
+            android:icon="@drawable/ic_link_ok"
+            android:label="@string/comp_link"
+            android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER"
+            android:process=":svc">
+            <intent-filter><action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" /></intent-filter>
+            <meta-data android:name="android.support.wearable.complications.SUPPORTED_TYPES" android:value="MONOCHROMATIC_IMAGE" />
+            <meta-data android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS" android:value="0" />
+            <meta-data android:name="android.support.wearable.complications.SAFE_WATCH_FACES" android:value="@string/safe_faces" />
+        </service>
+    </application>
+</manifest>

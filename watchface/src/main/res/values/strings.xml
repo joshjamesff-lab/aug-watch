@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="face_name">Marshal</string>
+    <string name="palette_label">Palette</string>
+    <string name="palette_day">Day</string>
+    <string name="palette_red">Red</string>
+    <string name="slot_alert">Alert</string>
+    <string name="slot_squad">Squad</string>
+    <string name="slot_target">Target</string>
+    <string name="slot_hr">Heart rate</string>
+    <string name="slot_link">Link</string>
+    <string name="slot_extra">Extra (WearTAK SOS)</string>
+</resources>

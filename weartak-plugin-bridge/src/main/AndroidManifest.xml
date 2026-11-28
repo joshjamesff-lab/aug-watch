@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Merged into APK 1 (:wear-launcher). WearTAK discovers plugins by this action + permission. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Harmless if WearTAK defines it as signature|privileged; the host holds it, not us. -->
+    <uses-permission android:name="com.weartak.plugin.permission.BIND_PLUGIN" />
+
+    <queries>
+        <package android:name="com.aitech.weartak_civ" />
+    </queries>
+
+    <application>
+        <service
+            android:name="net.marshalwatch.bridge.WearTakPluginService"
+            android:exported="true"
+            android:process=":svc"
+            android:stopWithTask="false"
+            android:permission="com.weartak.plugin.permission.BIND_PLUGIN">
+            <intent-filter>
+                <action android:name="com.weartak.plugin.action.PLUGIN_SERVICE" />
+                <!-- WearTAK queries with MATCH_DEFAULT_ONLY, so the filter must carry DEFAULT. -->
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <meta-data android:name="com.weartak.plugin.MENU_SUBTITLE" android:value="Launcher" />
+        </service>
+    </application>
+</manifest>

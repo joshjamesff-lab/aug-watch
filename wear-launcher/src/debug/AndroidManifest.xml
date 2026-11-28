@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug-only additions: the smoke-test runner. Runs in :svc beside BridgeHub and CoreGraph. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <activity
+            android:name="net.marshalwatch.launcher.smoke.SmokeTestActivity"
+            android:exported="true"
+            android:label="Marshal smoke"
+            android:process=":svc"
+            android:taskAffinity="net.marshalwatch.smoke"
+            android:theme="@style/Theme.Marshal" />
+    </application>
+</manifest>

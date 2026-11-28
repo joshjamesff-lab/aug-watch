@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Marshal tactical face, Watch Face Format v1 (architecture §6.2, palette-spec §4).
+  Same layout as the app's ambient screen A0 so a glance reads the same in both.
+  450x450 design canvas, 10 px burn-in margin, black background, no fills over 12 px in ambient.
+  Ambient uses alpha Variants to swap each element to its dim twin (#808080 Day / #600000 Red).
+  Providers point at the RELEASE launcher package; debug (.dev) builds need a manual slot assignment.
+  TODO(verify-on-device) SP7: primaryProvider auto-binding from a code-less face, and the SAFE_WATCH_FACES name.
+  TODO(verify-on-device): outline digits in ambient (WFF v1 has no reliable stroke-only font), measure OPR.
+-->
+<WatchFace width="450" height="450">
+    <Metadata key="CLOCK_TYPE" value="DIGITAL" />
+    <Metadata key="PREVIEW_TIME" value="14:32:00" />
+
+    <UserConfigurations>
+        <!-- colours: 0 = fg, 1 = ambient stroke, 2 = alert, 3 = ambient alert. Red keeps G = B = 0. -->
+        <ColorConfiguration id="palette" displayName="palette_label">
+            <ColorOption id="day" displayName="palette_day" colors="#FFD9D9D9 #FF808080 #FFFF3B30 #FFC02020" />
+            <ColorOption id="red" displayName="palette_red" colors="#FFB00000 #FF600000 #FFFF0000 #FFB00000" />
+        </ColorConfiguration>
+    </UserConfigurations>
+
+    <Scene backgroundColor="#FF000000">
+        <!-- Time: bright interactive, dim twin in ambient -->
+        <DigitalClock x="25" y="96" width="400" height="130">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <TimeText format="hh:mm" align="CENTER" x="0" y="0" width="400" height="130" hourFormat="24">
+                <Font family="SYNC_TO_DEVICE" size="100" weight="NORMAL" color="[CONFIGURATION.palette.0]" />
+            </TimeText>
+        </DigitalClock>
+        <DigitalClock x="25" y="96" width="400" height="130" alpha="0">
+            <Variant mode="AMBIENT" target="alpha" value="255" />
+            <TimeText format="hh:mm" align="CENTER" x="0" y="0" width="400" height="130" hourFormat="24">
+                <Font family="SYNC_TO_DEVICE" size="100" weight="NORMAL" color="[CONFIGURATION.palette.1]" />
+            </TimeText>
+        </DigitalClock>
+
+        <!-- alert -->
+        <ComplicationSlot slotId="0" displayName="slot_alert" x="200" y="28" width="50" height="50"
+            supportedTypes="MONOCHROMATIC_IMAGE" isCustomizable="TRUE">
+            <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="MONOCHROMATIC_IMAGE"
+                primaryProvider="net.marshalwatch.launcher/net.marshalwatch.launcher.svc.complication.AlertComplicationService" primaryProviderType="MONOCHROMATIC_IMAGE" />
+            <BoundingBox x="0" y="0" width="50" height="50" />
+            <Complication type="MONOCHROMATIC_IMAGE">
+                <PartImage x="0" y="0" width="50" height="50" tintColor="[CONFIGURATION.palette.2]">
+                    <Variant mode="AMBIENT" target="alpha" value="0" />
+                    <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                </PartImage>
+                <PartImage x="0" y="0" width="50" height="50" tintColor="[CONFIGURATION.palette.3]" alpha="0">
+                    <Variant mode="AMBIENT" target="alpha" value="255" />
+                    <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                </PartImage>
+            </Complication>
+        </ComplicationSlot>
+        <!-- squad -->
+        <ComplicationSlot slotId="1" displayName="slot_squad" x="40" y="240" width="180" height="56"
+            supportedTypes="SHORT_TEXT" isCustomizable="TRUE">
+            <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT"
+                primaryProvider="net.marshalwatch.launcher/net.marshalwatch.launcher.svc.complication.SquadComplicationService" primaryProviderType="SHORT_TEXT" />
+            <BoundingBox x="0" y="0" width="180" height="56" />
+            <Complication type="SHORT_TEXT">
+                <PartText x="0" y="0" width="180" height="56">
+                    <Variant mode="AMBIENT" target="alpha" value="0" />
+                    <Text align="CENTER" ellipsis="TRUE">
+                        <Font family="SYNC_TO_DEVICE" size="30" weight="BOLD" color="[CONFIGURATION.palette.0]">
+                            <Template>%s<Parameter expression="[COMPLICATION.TITLE] [COMPLICATION.TEXT]" /></Template>
+                        </Font>
+                    </Text>
+                </PartText>
+                <PartText x="0" y="0" width="180" height="56" alpha="0">
+                    <Variant mode="AMBIENT" target="alpha" value="255" />
+                    <Text align="CENTER" ellipsis="TRUE">
+                        <Font family="SYNC_TO_DEVICE" size="30" weight="BOLD" color="[CONFIGURATION.palette.1]">
+                            <Template>%s<Parameter expression="[COMPLICATION.TITLE] [COMPLICATION.TEXT]" /></Template>
+                        </Font>
+                    </Text>
+                </PartText>
+            </Complication>
+        </ComplicationSlot>
+        <!-- target -->
+        <ComplicationSlot slotId="2" displayName="slot_target" x="230" y="240" width="180" height="56"
+            supportedTypes="SHORT_TEXT" isCustomizable="TRUE">
+            <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT"
+                primaryProvider="net.marshalwatch.launcher/net.marshalwatch.launcher.svc.complication.TargetComplicationService" primaryProviderType="SHORT_TEXT" />
+            <BoundingBox x="0" y="0" width="180" height="56" />
+            <Complication type="SHORT_TEXT">
+                <PartText x="0" y="0" width="180" height="56">
+                    <Variant mode="AMBIENT" target="alpha" value="0" />
+                    <Text align="CENTER" ellipsis="TRUE">
+                        <Font family="SYNC_TO_DEVICE" size="30" weight="BOLD" color="[CONFIGURATION.palette.0]">
+                            <Template>%s<Parameter expression="[COMPLICATION.TEXT] [COMPLICATION.TITLE]" /></Template>
+                        </Font>
+                    </Text>
+                </PartText>
+                <PartText x="0" y="0" width="180" height="56" alpha="0">
+                    <Variant mode="AMBIENT" target="alpha" value="255" />
+                    <Text align="CENTER" ellipsis="TRUE">
+                        <Font family="SYNC_TO_DEVICE" size="30" weight="BOLD" color="[CONFIGURATION.palette.1]">
+                            <Template>%s<Parameter expression="[COMPLICATION.TEXT] [COMPLICATION.TITLE]" /></Template>
+                        </Font>
+                    </Text>
+                </PartText>
+            </Complication>
+        </ComplicationSlot>
+        <!-- hr -->
+        <ComplicationSlot slotId="3" displayName="slot_hr" x="80" y="316" width="140" height="50"
+            supportedTypes="SHORT_TEXT" isCustomizable="TRUE">
+            <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT"
+                primaryProvider="net.marshalwatch.launcher/net.marshalwatch.launcher.svc.complication.HrComplicationService" primaryProviderType="SHORT_TEXT" />
+            <BoundingBox x="0" y="0" width="140" height="50" />
+            <Complication type="SHORT_TEXT">
+                <PartText x="0" y="0" width="140" height="50">
+                    <Variant mode="AMBIENT" target="alpha" value="0" />
+                    <Text align="CENTER" ellipsis="TRUE">
+                        <Font family="SYNC_TO_DEVICE" size="30" weight="BOLD" color="[CONFIGURATION.palette.0]">
+                            <Template>%s<Parameter expression="[COMPLICATION.TITLE] [COMPLICATION.TEXT]" /></Template>
+                        </Font>
+                    </Text>
+                </PartText>
+                <PartText x="0" y="0" width="140" height="50" alpha="0">
+                    <Variant mode="AMBIENT" target="alpha" value="255" />
+                    <Text align="CENTER" ellipsis="TRUE">
+                        <Font family="SYNC_TO_DEVICE" size="30" weight="BOLD" color="[CONFIGURATION.palette.1]">
+                            <Template>%s<Parameter expression="[COMPLICATION.TITLE] [COMPLICATION.TEXT]" /></Template>
+                        </Font>
+                    </Text>
+                </PartText>
+            </Complication>
+        </ComplicationSlot>
+        <!-- link -->
+        <ComplicationSlot slotId="4" displayName="slot_link" x="270" y="318" width="44" height="44"
+            supportedTypes="MONOCHROMATIC_IMAGE" isCustomizable="TRUE">
+            <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="MONOCHROMATIC_IMAGE"
+                primaryProvider="net.marshalwatch.launcher/net.marshalwatch.launcher.svc.complication.LinkComplicationService" primaryProviderType="MONOCHROMATIC_IMAGE" />
+            <BoundingBox x="0" y="0" width="44" height="44" />
+            <Complication type="MONOCHROMATIC_IMAGE">
+                <PartImage x="0" y="0" width="44" height="44" tintColor="[CONFIGURATION.palette.0]">
+                    <Variant mode="AMBIENT" target="alpha" value="0" />
+                    <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                </PartImage>
+                <PartImage x="0" y="0" width="44" height="44" tintColor="[CONFIGURATION.palette.1]" alpha="0">
+                    <Variant mode="AMBIENT" target="alpha" value="255" />
+                    <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                </PartImage>
+            </Complication>
+        </ComplicationSlot>
+
+        <!-- Optional 6th slot: empty by default. Assign WearTAK's SOS complication by hand in the face editor
+             (FIELD.md). An SOS raised through it bypasses our SosController (no outbox, no CONTROL ack). Hidden in ambient. -->
+        <ComplicationSlot slotId="5" displayName="slot_extra" x="200" y="378" width="50" height="50"
+            supportedTypes="SMALL_IMAGE MONOCHROMATIC_IMAGE" isCustomizable="TRUE">
+            <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SMALL_IMAGE" />
+            <BoundingOval x="0" y="0" width="50" height="50" />
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <Complication type="SMALL_IMAGE">
+                <PartImage x="0" y="0" width="50" height="50">
+                    <Image resource="[COMPLICATION.SMALL_IMAGE]" />
+                </PartImage>
+            </Complication>
+            <Complication type="MONOCHROMATIC_IMAGE">
+                <PartImage x="0" y="0" width="50" height="50" tintColor="[CONFIGURATION.palette.2]">
+                    <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                </PartImage>
+            </Complication>
+        </ComplicationSlot>
+    </Scene>
+</WatchFace>

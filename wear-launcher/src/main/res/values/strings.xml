@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Marshal</string>
+    <string name="comp_alert">Marshal alert</string>
+    <string name="comp_squad">Marshal squad</string>
+    <string name="comp_target">Marshal target</string>
+    <string name="comp_hr">Marshal heart rate</string>
+    <string name="comp_link">Marshal link</string>
+    <!-- TODO(verify-on-device) SP7: what ComponentName does a code-less WFF face present? Package alone is a guess. -->
+    <string name="safe_faces" translatable="false">net.marshalwatch.watchface</string>
+</resources>
