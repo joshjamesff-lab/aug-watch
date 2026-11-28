@@ -49,21 +49,49 @@ class AndroidEffects(private val ctx: Context, private val graph: CoreGraph) : E
     override fun startRebuzz(alertId: String) {
         if (rebuzz.containsKey(alertId)) return
         val wl = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "mw:sos-rebuzz")
+        scheduleRebuzzSafetyNet()
         rebuzz[alertId] = graph.scope.launch {
+            var tick = 0
             try {
                 while (isActive) {
                     wl.acquire(10 * 60_000L) // renewed each loop while still unacked
                     delay(15_000)
                     graph.haptics.play(HapticPattern.INBOUND_SOS)
+                    if (++tick % 4 == 0) scheduleRebuzzSafetyNet()
                 }
             } finally {
                 if (wl.isHeld) wl.release()
             }
         }
-        // TODO(verify-on-device): setAlarmClock() 60 s safety net if the process is killed mid-alert.
     }
 
-    override fun stopRebuzz(alertId: String) { rebuzz.remove(alertId)?.cancel() }
+    override fun stopRebuzz(alertId: String) {
+        rebuzz.remove(alertId)?.cancel()
+        if (rebuzz.isEmpty()) cancelRebuzzSafetyNet()
+    }
+
+    private fun rebuzzSafetyPendingIntent(): PendingIntent = PendingIntent.getBroadcast(
+        ctx, 2, Intent(ctx, AlarmReceiver::class.java).setAction(AlarmReceiver.ACTION_WAKE),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
+
+    private fun scheduleRebuzzSafetyNet() {
+        val showPi = PendingIntent.getActivity(
+            ctx, 3,
+            Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        runCatching {
+            alarms.setAlarmClock(
+                AlarmManager.AlarmClockInfo(System.currentTimeMillis() + 60_000L, showPi),
+                rebuzzSafetyPendingIntent(),
+            )
+        }.onFailure { graph.eventLog.append("alarmClock safety net failed: $it") }
+    }
+
+    private fun cancelRebuzzSafetyNet() {
+        runCatching { alarms.cancel(rebuzzSafetyPendingIntent()) }
+    }
 
     override fun takeOverScreen(alertId: String?) {
         val i = Intent(ctx, MainActivity::class.java)
