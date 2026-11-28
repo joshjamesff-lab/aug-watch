@@ -144,4 +144,9 @@ sealed interface UiEvent {
     @Serializable @SerialName("nav") data class Navigate(@ProtoNumber(1) val screen: Screen) : UiEvent
     @Serializable @SerialName("queued") data class OutboxQueued(@ProtoNumber(1) val outboxId: String, @ProtoNumber(2) val undoUntilMs: Long, @ProtoNumber(3) val label: String) : UiEvent
     @Serializable @SerialName("toast") data class Toast(@ProtoNumber(1) val text: String) : UiEvent
+    @Serializable @SerialName("openWt") data class OpenWearTak(
+        @ProtoNumber(1) val where: String,
+        @ProtoNumber(2) val lat: Double? = null,
+        @ProtoNumber(3) val lon: Double? = null,
+    ) : UiEvent
 }

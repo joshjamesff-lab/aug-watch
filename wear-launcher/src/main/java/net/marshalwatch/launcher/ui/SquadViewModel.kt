@@ -3,7 +3,9 @@ package net.marshalwatch.launcher.ui
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
@@ -28,6 +30,8 @@ class SquadViewModel(app: Application) : AndroidViewModel(app) {
     val ambient: StateFlow<Boolean> = _ambient.asStateFlow()
     private val _toast = MutableStateFlow<String?>(null)
     val toast: StateFlow<String?> = _toast.asStateFlow()
+    private val _openWearTak = MutableSharedFlow<UiEvent.OpenWearTak>(extraBufferCapacity = 8)
+    val openWearTak: SharedFlow<UiEvent.OpenWearTak> = _openWearTak
 
     private var lastSosActive = false
 
@@ -39,6 +43,7 @@ class SquadViewModel(app: Application) : AndroidViewModel(app) {
                     is UiEvent.Navigate -> navigate(e.screen)
                     is UiEvent.Toast -> _toast.value = e.text
                     is UiEvent.OutboxQueued -> Unit // pending list comes in the snapshot
+                    is UiEvent.OpenWearTak -> _openWearTak.tryEmit(e)
                 }
             }
         }

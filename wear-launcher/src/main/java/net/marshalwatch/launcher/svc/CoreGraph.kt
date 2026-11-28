@@ -22,6 +22,7 @@ class CoreGraph private constructor(val app: Context) {
     val eventLog = EventLog(app)
     val store = FileStore(app, eventLog)
     val listeners = RemoteCallbackList<ICoreListener>()
+    @Volatile var uiForeground: Boolean = false
     val haptics = Haptics(app)
     val complications = ComplicationPublisher(app)
     val notifier = OngoingNotifier(app)

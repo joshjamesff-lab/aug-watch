@@ -14,6 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.lifecycleScope
 import androidx.wear.ambient.AmbientLifecycleObserver
 import kotlinx.coroutines.launch
+import net.marshalwatch.bridge.WearTakLauncher
 import net.marshalwatch.cot.model.DisplayMode
 import net.marshalwatch.cot.model.Screen
 import net.marshalwatch.launcher.smoke.SmokeHooks
@@ -58,6 +59,11 @@ class MainActivity : ComponentActivity() {
                 val lp = window.attributes
                 val want = if (s?.mode == DisplayMode.RED) 0.01f else WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
                 if (lp.screenBrightness != want) { lp.screenBrightness = want; window.attributes = lp }
+            }
+        }
+        lifecycleScope.launch {
+            vm.openWearTak.collect { e ->
+                WearTakLauncher.open(this@MainActivity, e.where, e.lat, e.lon)
             }
         }
         setContent { LauncherApp(vm, alertFocus.value, ambientTick.longValue, lowBit.value) }

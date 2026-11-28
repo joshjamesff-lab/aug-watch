@@ -15,6 +15,8 @@ for p in android.permission.BODY_SENSORS android.permission.health.READ_HEART_RA
   adb shell pm grant "$PKG" "$p" 2>/dev/null || true
 done
 adb shell dumpsys deviceidle whitelist +"$PKG" >/dev/null || true
+adb shell appops set "$PKG" SYSTEM_ALERT_WINDOW allow 2>/dev/null || true
+adb shell appops set "$PKG" USE_FULL_SCREEN_INTENT allow 2>/dev/null || true
 
 adb logcat -c
 adb shell am start -n "$PKG/net.marshalwatch.launcher.smoke.SmokeTestActivity" --es tests "$TESTS" >/dev/null

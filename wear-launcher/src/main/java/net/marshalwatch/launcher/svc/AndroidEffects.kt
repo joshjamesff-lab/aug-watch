@@ -7,6 +7,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.PowerManager
+import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -68,7 +69,7 @@ class AndroidEffects(private val ctx: Context, private val graph: CoreGraph) : E
         val i = Intent(ctx, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             .putExtra(MainActivity.EXTRA_ALERT_ID, alertId ?: "own-sos")
-        if (power.isInteractive) {
+        if (power.isInteractive && Settings.canDrawOverlays(ctx)) {
             // SYSTEM_ALERT_WINDOW appop (watch4-kit) gives the background-activity-start exemption. SP6.
             runCatching { ctx.startActivity(i); return }.onFailure { graph.eventLog.append("direct takeover blocked: $it") }
         }
@@ -88,27 +89,69 @@ class AndroidEffects(private val ctx: Context, private val graph: CoreGraph) : E
         nm.notify(ALERT_NOTIFICATION_ID, n)
     }
 
-    override fun launchWearTakSos(): Boolean = WearTakLauncher.openSos(ctx)
+    override fun launchWearTakSos(): Boolean {
+        if (graph.uiForeground && graph.listeners.registeredCallbackCount > 0) {
+            uiEvent(UiEvent.OpenWearTak("sos"))
+            return true
+        }
+        if (WearTakLauncher.openSos(ctx)) return true
+        graph.eventLog.append("WearTAK SOS direct launch blocked (missing SYSTEM_ALERT_WINDOW); posting FSI notification")
+        return postWearTakPrompt("sos", title = "Tap for WearTAK SOS", fullScreen = true)
+    }
 
     override fun relaunchWearTak(): Boolean {
-        // Our UI is bound (listener registered) only while it is up; if so, come back to it after
+        // Prefer direct launch when SYSTEM_ALERT_WINDOW is granted; bounce back to our UI after
         // WearTAK's Application bootstrap has rebound plugins (lifecycle §4.2).
-        val uiUp = graph.listeners.registeredCallbackCount > 0
-        val ok = WearTakLauncher.openMain(ctx)
-        if (ok && uiUp) graph.scope.launch {
-            delay(3_000)
-            runCatching { ctx.startActivity(Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        val uiUp = graph.uiForeground && graph.listeners.registeredCallbackCount > 0
+        if (WearTakLauncher.openMain(ctx)) {
+            if (uiUp && Settings.canDrawOverlays(ctx)) graph.scope.launch {
+                delay(3_000)
+                runCatching { ctx.startActivity(Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            }
+            return true
         }
-        return ok
+        if (uiUp) {
+            uiEvent(UiEvent.OpenWearTak("main"))
+            return true
+        }
+        graph.eventLog.append("watchdog: WearTAK relaunch blocked (grant appops SYSTEM_ALERT_WINDOW); posting tap prompt")
+        return postWearTakPrompt("main", title = "WearTAK down — tap to restart", fullScreen = false)
     }
 
     override fun openWearTak(where: String, targetPos: GeoPoint?) {
-        when (where) {
-            "sos" -> WearTakLauncher.openSos(ctx)
-            "chat" -> WearTakLauncher.openChat(ctx)
-            "map" -> if (targetPos != null) WearTakLauncher.openMap(ctx, targetPos.lat, targetPos.lon) else WearTakLauncher.openMain(ctx)
-            else -> WearTakLauncher.openMain(ctx)
+        if (graph.uiForeground && graph.listeners.registeredCallbackCount > 0) {
+            uiEvent(UiEvent.OpenWearTak(where, targetPos?.lat, targetPos?.lon))
+            return
         }
+        if (!WearTakLauncher.open(ctx, where, targetPos?.lat, targetPos?.lon)) {
+            graph.eventLog.append("openWearTak($where) blocked (missing SYSTEM_ALERT_WINDOW); posting tap prompt")
+            postWearTakPrompt(where, title = "Open WearTAK", fullScreen = false, targetPos = targetPos)
+        }
+    }
+
+    private fun postWearTakPrompt(
+        where: String,
+        title: String,
+        fullScreen: Boolean,
+        targetPos: GeoPoint? = null,
+    ): Boolean {
+        val intent = WearTakLauncher.intentFor(ctx, where, targetPos?.lat, targetPos?.lon) ?: return false
+        val pi = PendingIntent.getActivity(
+            ctx,
+            if (where == "sos") 9 else 8,
+            intent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val b = NotificationCompat.Builder(ctx, CH_ALERT)
+            .setSmallIcon(if (where == "sos") R.drawable.ic_alert else R.drawable.ic_marshal)
+            .setContentTitle(title)
+            .setContentIntent(pi)
+            .setCategory(if (fullScreen) NotificationCompat.CATEGORY_ALARM else NotificationCompat.CATEGORY_STATUS)
+            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setAutoCancel(true)
+        if (fullScreen) b.setFullScreenIntent(pi, true)
+        nm.notify(WEARTAK_LAUNCH_NOTIFICATION_ID, b.build())
+        return true
     }
 
     override fun scheduleWake(atMs: Long) {
@@ -147,5 +190,6 @@ class AndroidEffects(private val ctx: Context, private val graph: CoreGraph) : E
     companion object {
         const val CH_ALERT = "mw_alert"
         const val ALERT_NOTIFICATION_ID = 42
+        const val WEARTAK_LAUNCH_NOTIFICATION_ID = 43
     }
 }

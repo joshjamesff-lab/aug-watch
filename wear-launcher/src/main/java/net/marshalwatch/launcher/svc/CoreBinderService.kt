@@ -12,6 +12,7 @@ import net.marshalwatch.core.ILauncherCore
 import net.marshalwatch.cot.ProtoCodec
 import net.marshalwatch.cot.model.LauncherSnapshot
 import net.marshalwatch.cot.model.PowerProfile
+import net.marshalwatch.cot.model.UiCommand
 import net.marshalwatch.cot.model.UiEvent
 import net.marshalwatch.launcher.svc.engine.Cmd
 
@@ -26,9 +27,15 @@ class CoreBinderService : Service() {
     private val binder = object : ILauncherCore.Stub() {
         override fun snapshot(): ByteArray = ProtoCodec.encode(LauncherSnapshot.serializer(), graph.engine.snapshot.value)
         override fun register(l: ICoreListener?) { l?.let { graph.listeners.register(it) } }
-        override fun unregister(l: ICoreListener?) { l?.let { graph.listeners.unregister(it) } }
+        override fun unregister(l: ICoreListener?) {
+            l?.let { graph.listeners.unregister(it) }
+            if (graph.listeners.registeredCallbackCount == 0) graph.uiForeground = false
+        }
         override fun command(uiCommand: ByteArray?) {
-            ProtoCodec.command(uiCommand)?.let { graph.engine.send(Cmd.Ui(it)) }
+            ProtoCodec.command(uiCommand)?.let { cmd ->
+                if (cmd is UiCommand.UiVisible) graph.uiForeground = cmd.visible && !cmd.ambient
+                graph.engine.send(Cmd.Ui(cmd))
+            }
         }
     }
 
