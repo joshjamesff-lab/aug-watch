@@ -134,7 +134,12 @@ class AndroidEffects(private val ctx: Context, private val graph: CoreGraph) : E
         if (WearTakLauncher.openMain(ctx)) {
             if (uiUp && Settings.canDrawOverlays(ctx)) graph.scope.launch {
                 delay(3_000)
-                runCatching { ctx.startActivity(Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                runCatching {
+                    ctx.startActivity(
+                        Intent(ctx, MainActivity::class.java)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                    )
+                }
             }
             return true
         }
@@ -182,6 +187,30 @@ class AndroidEffects(private val ctx: Context, private val graph: CoreGraph) : E
         return true
     }
 
+    /** Called when WearTAK's plugin card invokes "Open Launcher" from :svc. BAL-safe on Android 14-16. */
+    fun openSelfLauncher() {
+        val intent = Intent(ctx, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        if (Settings.canDrawOverlays(ctx)) {
+            runCatching { ctx.startActivity(intent); return }
+                .onFailure { graph.eventLog.append("openSelfLauncher direct launch failed: $it") }
+        }
+        val pi = PendingIntent.getActivity(
+            ctx, 10, intent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val n = NotificationCompat.Builder(ctx, CH_ALERT)
+            .setSmallIcon(R.drawable.ic_marshal)
+            .setContentTitle("Open Marshal")
+            .setContentIntent(pi)
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setAutoCancel(true)
+            .build()
+        nm.notify(SELF_LAUNCH_NOTIFICATION_ID, n)
+        graph.eventLog.append("openSelfLauncher posted tap notification (missing SYSTEM_ALERT_WINDOW)")
+    }
+
     override fun scheduleWake(atMs: Long) {
         val now = System.currentTimeMillis()
         if (atMs >= scheduledWakeAt && scheduledWakeAt > now) return
@@ -219,5 +248,6 @@ class AndroidEffects(private val ctx: Context, private val graph: CoreGraph) : E
         const val CH_ALERT = "mw_alert"
         const val ALERT_NOTIFICATION_ID = 42
         const val WEARTAK_LAUNCH_NOTIFICATION_ID = 43
+        const val SELF_LAUNCH_NOTIFICATION_ID = 44
     }
 }

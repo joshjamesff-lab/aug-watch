@@ -17,10 +17,14 @@ import androidx.health.services.client.data.PassiveListenerConfig
 import androidx.health.services.client.unregisterMeasureCallback
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import net.marshalwatch.cot.model.LauncherSnapshot
 import net.marshalwatch.cot.model.PowerProfile
 import java.time.Instant
@@ -78,7 +82,8 @@ class HrMonitor(private val ctx: Context, private val onSample: (bpm: Int, atMs:
                     PowerProfile.CONTACT -> { ensurePassive(); startContinuous() }
                     PowerProfile.PATROL -> { ensurePassive(); stopContinuous(); burst(15_000) }
                 }
-                delay(5 * 60_000)
+                // Wake immediately if the user/governor changes power profile (e.g. drops to CRITICAL).
+                withTimeoutOrNull(5 * 60_000) { snapshot.first { it.profile != profile } }
             }
         }
     }
@@ -94,11 +99,22 @@ class HrMonitor(private val ctx: Context, private val onSample: (bpm: Int, atMs:
 
     private suspend fun burst(ms: Long) {
         if (continuous) return
-        runCatching {
+        var registered = false
+        try {
             client.measureClient.registerMeasureCallback(DataType.HEART_RATE_BPM, measureCallback)
+            registered = true
             delay(ms)
-            client.measureClient.unregisterMeasureCallback(DataType.HEART_RATE_BPM, measureCallback)
-        }.onFailure { Log.w(TAG, "HR burst failed", it) }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "HR burst failed", e)
+        } finally {
+            if (registered) {
+                withContext(NonCancellable) {
+                    runCatching { client.measureClient.unregisterMeasureCallback(DataType.HEART_RATE_BPM, measureCallback) }
+                }
+            }
+        }
     }
 
     private suspend fun startContinuous() {

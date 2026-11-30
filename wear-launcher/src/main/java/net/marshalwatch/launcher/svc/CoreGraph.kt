@@ -36,7 +36,7 @@ class CoreGraph private constructor(val app: Context) {
         BridgeHub.attach(app)
         engine.start(scope, BridgeHub.hostSettings)
         governor.start()
-        fall.start()
+        fall.observe(scope, engine.snapshot)
         hr.start(scope, engine.snapshot)
         eventLog.append("CoreGraph started pid=${android.os.Process.myPid()}")
     }

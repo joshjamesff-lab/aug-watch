@@ -16,8 +16,8 @@ android {
         applicationId = "net.marshalwatch.launcher"
         minSdk = 34
         targetSdk = 34 // = WearTAK; keeps legacy BODY_SENSORS semantics under WO6 compat (D4)
-        versionCode = 1
-        versionName = "0.1.0-phase4"
+        versionCode = 2
+        versionName = "0.1.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

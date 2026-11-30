@@ -5,6 +5,13 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import net.marshalwatch.cot.model.LauncherSnapshot
 import net.marshalwatch.launcher.svc.engine.FallLogic
 
 /**
@@ -16,7 +23,18 @@ class FallDetector(ctx: Context, private val log: EventLog, private val onManDow
     private val sm = ctx.getSystemService(SensorManager::class.java)
     private val logic = FallLogic()
     private var started = false
+    private var observeJob: Job? = null
     var maxReportLatencyUs = 5_000_000
+
+    /** Bind accelerometer registration to Settings -> Fall Detect so turning it off stops AP wakes. */
+    fun observe(scope: CoroutineScope, snapshot: StateFlow<LauncherSnapshot>) {
+        if (observeJob != null) return
+        observeJob = scope.launch {
+            snapshot.map { it.fallDetectArmed }.distinctUntilChanged().collect { armed ->
+                if (armed) start() else stop()
+            }
+        }
+    }
 
     fun start() {
         if (started) return
@@ -26,7 +44,12 @@ class FallDetector(ctx: Context, private val log: EventLog, private val onManDow
         log.append("fall detect ${if (started) "on" else "FAILED"} wakeUp=${s.isWakeUpSensor}")
     }
 
-    fun stop() { sm.unregisterListener(this); started = false }
+    fun stop() {
+        if (!started) return
+        sm.unregisterListener(this)
+        started = false
+        log.append("fall detect off")
+    }
 
     override fun onSensorChanged(e: SensorEvent) {
         if (logic.onSample(e.values[0], e.values[1], e.values[2], e.timestamp / 1_000_000)) {
